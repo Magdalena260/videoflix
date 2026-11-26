@@ -89,3 +89,16 @@ class CSRFTokenView(APIView):
             {"csrfToken": csrf_token},
             status=status.HTTP_200_OK,
         )
+
+
+from rest_framework.permissions import IsAuthenticated
+
+
+class CurrentUserView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({
+            "id": request.user.id,
+            "email": request.user.email,
+        })
