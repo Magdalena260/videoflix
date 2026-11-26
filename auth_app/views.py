@@ -1,3 +1,7 @@
-from django.shortcuts import render
+from rest_framework import generics
 
-# Create your views here.
+from .serializers import RegistrationSerializer
+
+
+class RegistrationView(generics.CreateAPIView):
+    serializer_class = RegistrationSerializer
