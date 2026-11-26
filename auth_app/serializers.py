@@ -38,3 +38,7 @@ class RegistrationSerializer(serializers.Serializer):
             is_active=False,
         )
         return user
+
+class LoginSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True)
