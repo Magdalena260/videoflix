@@ -4,6 +4,7 @@ from django.urls import path
 from .views import (
     ActivationView,
     CSRFTokenView,
+    CurrentUserView,
     LoginView,
     RegistrationView,
 )
@@ -29,5 +30,10 @@ urlpatterns = [
         "csrf/",
         CSRFTokenView.as_view(),
         name="csrf",
+    ),
+    path(
+        "me/",
+        CurrentUserView.as_view(),
+        name="current-user",
     ),
 ]
