@@ -1,7 +1,7 @@
 
 from django.urls import path
 
-from .views import ActivationView, RegistrationView
+from .views import ActivationView, LoginView, RegistrationView
 
 
 urlpatterns = [
@@ -14,5 +14,10 @@ urlpatterns = [
         "activate/<uidb64>/<token>/",
         ActivationView.as_view(),
         name="activate",
+    ),
+    path(
+        "login/",
+        LoginView.as_view(),
+        name="login",
     ),
 ]
