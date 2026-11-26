@@ -8,9 +8,10 @@ from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .cookies import set_auth_cookies
+from .cookies import delete_auth_cookies, set_auth_cookies
 from .emails import send_activation_email
 from .serializers import LoginSerializer, RegistrationSerializer
 from .tokens import account_activation_token
@@ -98,3 +99,22 @@ class CurrentUserView(APIView):
             "id": request.user.id,
             "email": request.user.email,
         })
+
+
+class LogoutView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        refresh_token = request.COOKIES.get("refresh_token")
+
+        if refresh_token:
+            try:
+                RefreshToken(refresh_token).blacklist()
+            except TokenError:
+                pass
+
+        response = Response(
+            {"detail": "Logout successful."},
+            status=status.HTTP_200_OK,
+        )
+        return delete_auth_cookies(response)
