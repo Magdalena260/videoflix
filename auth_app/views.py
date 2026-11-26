@@ -34,7 +34,6 @@ class ActivationView(APIView):
             user = get_user_model().objects.get(pk=user_id)
         except (ValueError, TypeError, OverflowError):
             return self.invalid_link()
-
         except get_user_model().DoesNotExist:
             return self.invalid_link()
 
@@ -98,9 +97,4 @@ class CurrentUserView(APIView):
         return Response({
             "id": request.user.id,
             "email": request.user.email,
-        })
-
-    def post(self, request):
-        return Response({
-            "detail": "CSRF test successful."
         })

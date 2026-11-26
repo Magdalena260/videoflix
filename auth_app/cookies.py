@@ -23,3 +23,17 @@ def set_auth_cookies(response, access_token, refresh_token):
     )
 
     return response
+
+
+def delete_auth_cookies(response):
+    response.delete_cookie(
+        "access_token",
+        path="/",
+        samesite="Lax",
+    )
+    response.delete_cookie(
+        "refresh_token",
+        path="/api/",
+        samesite="Lax",
+    )
+    return response
