@@ -8,6 +8,7 @@ from .views import (
     LoginView,
     LogoutView,
     RegistrationView,
+    TokenRefreshView,
 )
 
 
@@ -42,4 +43,10 @@ urlpatterns = [
         CurrentUserView.as_view(),
         name="current-user",
     ),
+    path(
+        "token/refresh/",
+        TokenRefreshView.as_view(),
+        name="token-refresh",
+    ),
 ]
+
