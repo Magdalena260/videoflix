@@ -5,7 +5,7 @@ from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 
 from rest_framework import generics, status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -91,9 +91,6 @@ class CSRFTokenView(APIView):
         )
 
 
-from rest_framework.permissions import IsAuthenticated
-
-
 class CurrentUserView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -101,4 +98,9 @@ class CurrentUserView(APIView):
         return Response({
             "id": request.user.id,
             "email": request.user.email,
+        })
+
+    def post(self, request):
+        return Response({
+            "detail": "CSRF test successful."
         })
