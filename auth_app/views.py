@@ -1,5 +1,6 @@
 
 from django.contrib.auth import get_user_model
+from django.middleware.csrf import get_token
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 
@@ -74,4 +75,17 @@ class LoginView(APIView):
             response,
             str(refresh.access_token),
             str(refresh),
+        )
+
+
+class CSRFTokenView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        csrf_token = get_token(request)
+
+        return Response(
+            {"csrfToken": csrf_token},
+            status=status.HTTP_200_OK,
         )
