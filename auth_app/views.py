@@ -7,9 +7,11 @@ from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
 
+from .cookies import set_auth_cookies
 from .emails import send_activation_email
-from .serializers import RegistrationSerializer
+from .serializers import LoginSerializer, RegistrationSerializer
 from .tokens import account_activation_token
 
 
@@ -50,4 +52,26 @@ class ActivationView(APIView):
         return Response(
             {"detail": "Invalid or expired activation link."},
             status=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+class LoginView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = serializer.validated_data["user"]
+        refresh = RefreshToken.for_user(user)
+
+        response = Response(
+            {"detail": "Login successful."},
+            status=status.HTTP_200_OK,
+        )
+
+        return set_auth_cookies(
+            response,
+            str(refresh.access_token),
+            str(refresh),
         )
