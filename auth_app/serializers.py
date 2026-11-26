@@ -13,9 +13,28 @@ class RegistrationSerializer(serializers.Serializer):
         validate_password(value)
         return value
 
+    def validate_email(self, value):
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError(
+                "This email is already registered."
+            )
+        return value
+
     def validate(self, attrs):
         if attrs["password"] != attrs["confirmed_password"]:
             raise serializers.ValidationError(
                 {"confirmed_password": "Passwords do not match."}
             )
         return attrs
+
+    def create(self, validated_data):
+        email = validated_data["email"]
+        password = validated_data["password"]
+
+        user = User.objects.create_user(
+            username=email,
+            email=email,
+            password=password,
+            is_active=False,
+        )
+        return user
