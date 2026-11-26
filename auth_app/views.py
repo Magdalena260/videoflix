@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from .authentication import CookieJWTAuthentication
 from .cookies import delete_auth_cookies, set_auth_cookies
 from .emails import send_activation_email
 from .serializers import LoginSerializer, RegistrationSerializer
@@ -118,3 +119,45 @@ class LogoutView(APIView):
             status=status.HTTP_200_OK,
         )
         return delete_auth_cookies(response)
+
+
+class TokenRefreshView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        CookieJWTAuthentication().enforce_csrf(request)
+        token = request.COOKIES.get("refresh_token")
+
+        if not token:
+            return self.invalid_token()
+
+        try:
+            return self.refresh_tokens(token)
+        except (TokenError, KeyError, ValueError):
+            return self.invalid_token()
+
+    def refresh_tokens(self, token):
+        old_refresh = RefreshToken(token)
+        user = get_user_model().objects.filter(
+            pk=old_refresh["user_id"],
+            is_active=True,
+        ).first()
+
+        if user is None:
+            return self.invalid_token()
+
+        old_refresh.blacklist()
+        new_refresh = RefreshToken.for_user(user)
+        response = Response(
+            {"detail": "Token refreshed successfully."}
+        )
+        return set_auth_cookies(
+            response, str(new_refresh.access_token), str(new_refresh)
+        )
+
+    def invalid_token(self):
+        return Response(
+            {"detail": "Invalid or expired refresh token."},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
