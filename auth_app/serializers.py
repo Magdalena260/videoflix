@@ -39,6 +39,28 @@ class RegistrationSerializer(serializers.Serializer):
         )
         return user
 
+
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        email = attrs["email"]
+        password = attrs["password"]
+
+        user = User.objects.filter(
+            email__iexact=email
+        ).first()
+
+        if not user or not user.check_password(password):
+            raise serializers.ValidationError(
+                "Invalid email or password."
+            )
+
+        if not user.is_active:
+            raise serializers.ValidationError(
+                "Invalid email or password."
+            )
+
+        attrs["user"] = user
+        return attrs
