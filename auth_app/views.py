@@ -13,8 +13,12 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .authentication import CookieJWTAuthentication
 from .cookies import delete_auth_cookies, set_auth_cookies
-from .emails import send_activation_email
-from .serializers import LoginSerializer, RegistrationSerializer
+from .emails import send_activation_email, send_password_reset_email
+from .serializers import (
+    LoginSerializer,
+    RegistrationSerializer,
+    PasswordResetSerializer,
+)
 from .tokens import account_activation_token
 
 
@@ -160,4 +164,30 @@ class TokenRefreshView(APIView):
         return Response(
             {"detail": "Invalid or expired refresh token."},
             status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+
+class PasswordResetView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = PasswordResetSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        email = serializer.validated_data["email"]
+
+        user = get_user_model().objects.filter(
+            email__iexact=email,
+            is_active=True,
+        ).first()
+
+        if user:
+            send_password_reset_email(user, request)
+
+        return Response(
+            {
+                "detail": "An email has been sent to reset your password."
+            },
+            status=status.HTTP_200_OK,
         )
