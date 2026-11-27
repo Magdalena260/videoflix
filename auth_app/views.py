@@ -28,9 +28,25 @@ class RegistrationView(generics.CreateAPIView):
     serializer_class = RegistrationSerializer
     permission_classes = [AllowAny]
 
-    def perform_create(self, serializer):
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
         user = serializer.save()
-        send_activation_email(user, self.request)
+        token = account_activation_token.make_token(user)
+
+        send_activation_email(user, request)
+
+        return Response(
+            {
+                "user": {
+                    "id": user.id,
+                    "email": user.email,
+                },
+                "token": token,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class ActivationView(APIView):
@@ -52,7 +68,7 @@ class ActivationView(APIView):
         user.save(update_fields=["is_active"])
 
         return Response(
-            {"detail": "Account activated successfully."},
+            {"message": "Account successfully activated."},
             status=status.HTTP_200_OK,
         )
 
@@ -74,7 +90,13 @@ class LoginView(APIView):
         refresh = RefreshToken.for_user(user)
 
         response = Response(
-            {"detail": "Login successful."},
+            {
+                "detail": "Login successful",
+                "user": {
+                    "id": user.id,
+                    "username": user.username,
+                },
+            },
             status=status.HTTP_200_OK,
         )
 
