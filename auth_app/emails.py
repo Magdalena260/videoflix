@@ -1,3 +1,4 @@
+#
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.sites.shortcuts import get_current_site
@@ -31,5 +32,17 @@ def send_activation_email(user, request):
 def send_password_reset_email(user, request):
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
+    path = reverse(
+        "password_confirm",
+        kwargs={"uidb64": uid, "token": token},
+    )
+    domain = get_current_site(request).domain
+    reset_url = f"{request.scheme}://{domain}{path}"
 
-    return uid, token
+    send_mail(
+        "Reset your Videoflix password",
+        f"Reset your password here:\n{reset_url}",
+        settings.DEFAULT_FROM_EMAIL,
+        [user.email],
+        fail_silently=False,
+    )
