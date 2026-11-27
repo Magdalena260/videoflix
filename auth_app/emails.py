@@ -1,5 +1,5 @@
-
 from django.conf import settings
+from django.contrib.auth.tokens import default_token_generator
 from django.contrib.sites.shortcuts import get_current_site
 from django.core.mail import send_mail
 from django.urls import reverse
@@ -26,3 +26,10 @@ def send_activation_email(user, request):
         [user.email],
         fail_silently=False,
     )
+
+
+def send_password_reset_email(user, request):
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+
+    return uid, token
