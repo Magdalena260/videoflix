@@ -1,3 +1,11 @@
 from django.contrib import admin
 
-# Register your models here.
+from .models import Video
+
+
+@admin.register(Video)
+class VideoAdmin(admin.ModelAdmin):
+    list_display = ("title", "category", "created_at")
+    list_filter = ("category", "created_at")
+    search_fields = ("title", "description")
+    ordering = ("-created_at",)
