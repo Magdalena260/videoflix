@@ -1,5 +1,6 @@
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.tokens import default_token_generator
 from django.middleware.csrf import get_token
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
@@ -16,8 +17,9 @@ from .cookies import delete_auth_cookies, set_auth_cookies
 from .emails import send_activation_email, send_password_reset_email
 from .serializers import (
     LoginSerializer,
-    RegistrationSerializer,
+    PasswordConfirmSerializer,
     PasswordResetSerializer,
+    RegistrationSerializer,
 )
 from .tokens import account_activation_token
 
@@ -190,4 +192,45 @@ class PasswordResetView(APIView):
                 "detail": "An email has been sent to reset your password."
             },
             status=status.HTTP_200_OK,
+        )
+
+
+class PasswordConfirmView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request, uidb64, token):
+        try:
+            user_id = force_str(urlsafe_base64_decode(uidb64))
+            user = get_user_model().objects.get(
+                pk=user_id,
+                is_active=True,
+            )
+        except (ValueError, TypeError, OverflowError):
+            return self.invalid_link()
+        except get_user_model().DoesNotExist:
+            return self.invalid_link()
+
+        if not default_token_generator.check_token(user, token):
+            return self.invalid_link()
+
+        serializer = PasswordConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user.set_password(
+            serializer.validated_data["new_password"]
+        )
+        user.save(update_fields=["password"])
+
+        return Response(
+            {
+                "detail": "Your Password has been successfully reset."
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def invalid_link(self):
+        return Response(
+            {"detail": "Invalid or expired password reset link."},
+            status=status.HTTP_400_BAD_REQUEST,
         )
