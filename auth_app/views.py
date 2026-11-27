@@ -131,21 +131,35 @@ class CurrentUserView(APIView):
 
 
 class LogoutView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request):
         refresh_token = request.COOKIES.get("refresh_token")
 
-        if refresh_token:
-            try:
-                RefreshToken(refresh_token).blacklist()
-            except TokenError:
-                pass
+        if not refresh_token:
+            return Response(
+                {"detail": "Refresh token missing."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        CookieJWTAuthentication().enforce_csrf(request)
+
+        try:
+            RefreshToken(refresh_token).blacklist()
+        except TokenError:
+            pass
 
         response = Response(
-            {"detail": "Logout successful."},
+            {
+                "detail": (
+                    "Logout successful! All tokens will be deleted. "
+                    "Refresh token is now invalid."
+                )
+            },
             status=status.HTTP_200_OK,
         )
+
         return delete_auth_cookies(response)
 
 
@@ -154,11 +168,15 @@ class TokenRefreshView(APIView):
     authentication_classes = []
 
     def post(self, request):
-        CookieJWTAuthentication().enforce_csrf(request)
         token = request.COOKIES.get("refresh_token")
 
         if not token:
-            return self.invalid_token()
+            return Response(
+                {"detail": "Refresh token missing."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        CookieJWTAuthentication().enforce_csrf(request)
 
         try:
             return self.refresh_tokens(token)
@@ -177,11 +195,20 @@ class TokenRefreshView(APIView):
 
         old_refresh.blacklist()
         new_refresh = RefreshToken.for_user(user)
+        access_token = str(new_refresh.access_token)
+
         response = Response(
-            {"detail": "Token refreshed successfully."}
+            {
+                "detail": "Token refreshed",
+                "access": access_token,
+            },
+            status=status.HTTP_200_OK,
         )
+
         return set_auth_cookies(
-            response, str(new_refresh.access_token), str(new_refresh)
+            response,
+            access_token,
+            str(new_refresh),
         )
 
     def invalid_token(self):
