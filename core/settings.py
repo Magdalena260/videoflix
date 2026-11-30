@@ -1,4 +1,3 @@
-
 """
 Django settings for the Videoflix project.
 """
@@ -31,6 +30,18 @@ CSRF_TRUSTED_ORIGINS = os.environ.get(
 ).split(",")
 
 
+# CORS configuration
+CORS_ALLOWED_ORIGINS = [
+    "http://127.0.0.1:5500",
+    "http://localhost:5500",
+]
+
+CORS_ALLOW_CREDENTIALS = True
+
+if DEBUG:
+    CSRF_TRUSTED_ORIGINS += CORS_ALLOWED_ORIGINS
+
+
 # Applications
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -39,6 +50,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "corsheaders",
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "django_rq",
@@ -50,6 +62,7 @@ INSTALLED_APPS = [
 # Middleware
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
