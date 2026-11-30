@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 from django.conf import settings
 from django.http import FileResponse
@@ -42,4 +43,33 @@ class VideoManifestView(APIView):
         return FileResponse(
             manifest_path.open("rb"),
             content_type="application/vnd.apple.mpegurl",
+        )
+
+
+class VideoSegmentView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, movie_id, resolution, segment):
+        get_object_or_404(Video, id=movie_id)
+
+        if resolution not in ("480p", "720p", "1080p"):
+            raise NotFound("Invalid resolution.")
+
+        if not re.fullmatch(r"segment_\d{3,}\.ts", segment):
+            raise NotFound("Invalid segment.")
+
+        segment_path = (
+            Path(settings.MEDIA_ROOT)
+            / "hls"
+            / str(movie_id)
+            / resolution
+            / segment
+        )
+
+        if not segment_path.is_file():
+            raise NotFound("Segment not found.")
+
+        return FileResponse(
+            segment_path.open("rb"),
+            content_type="video/MP2T",
         )
