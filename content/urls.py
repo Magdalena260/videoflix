@@ -1,19 +1,31 @@
-from pathlib import Path
+from django.urls import path
 
-from django.conf import settings
-from django.conf.urls.static import static
-from django.contrib import admin
-from django.urls import include, path
+from .views import (
+    VideoListView,
+    VideoManifestView,
+    VideoSegmentView,
+)
 
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
-    path("api/", include("auth_app.urls")),
-    path("api/", include("content.urls")),
+    path(
+        "video/",
+        VideoListView.as_view(),
+        name="video-list",
+    ),
+    path(
+        "video/<int:movie_id>/<str:resolution>/index.m3u8",
+        VideoManifestView.as_view(),
+        name="video-manifest",
+    ),
+    path(
+        "video/<int:movie_id>/<str:resolution>/<str:segment>/",
+        VideoSegmentView.as_view(),
+        name="video-segment",
+    ),
+    path(
+        "video/<int:movie_id>/<str:resolution>/<str:segment>",
+        VideoSegmentView.as_view(),
+        name="video-segment-playback",
+    ),
 ]
-
-if settings.DEBUG:
-    urlpatterns += static(
-        f"{settings.MEDIA_URL.rstrip('/')}/thumbnails/",
-        document_root=Path(settings.MEDIA_ROOT) / "thumbnails",
-    )
