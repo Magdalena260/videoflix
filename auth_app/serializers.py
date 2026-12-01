@@ -1,13 +1,21 @@
-
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+
 from rest_framework import serializers
+
+from .utils import find_active_user
 
 
 class RegistrationSerializer(serializers.Serializer):
+    """Validate registration data and create inactive users."""
+
     email = serializers.EmailField()
-    password = serializers.CharField(write_only=True)
-    confirmed_password = serializers.CharField(write_only=True)
+    password = serializers.CharField(
+        write_only=True, trim_whitespace=False
+    )
+    confirmed_password = serializers.CharField(
+        write_only=True, trim_whitespace=False
+    )
 
     def validate_password(self, value):
         validate_password(value)
@@ -29,50 +37,47 @@ class RegistrationSerializer(serializers.Serializer):
 
     def create(self, validated_data):
         email = validated_data["email"]
-        password = validated_data["password"]
-
-        user = User.objects.create_user(
+        return User.objects.create_user(
             username=email,
             email=email,
-            password=password,
+            password=validated_data["password"],
             is_active=False,
         )
-        return user
 
 
 class LoginSerializer(serializers.Serializer):
+    """Validate credentials of active users."""
+
     email = serializers.EmailField()
-    password = serializers.CharField(write_only=True)
+    password = serializers.CharField(
+        write_only=True, trim_whitespace=False
+    )
 
     def validate(self, attrs):
-        email = attrs["email"]
-        password = attrs["password"]
-
-        user = User.objects.filter(
-            email__iexact=email
-        ).first()
-
-        if not user or not user.check_password(password):
+        user = find_active_user(attrs["email"])
+        if not user or not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 "Invalid email or password."
             )
-
-        if not user.is_active:
-            raise serializers.ValidationError(
-                "Invalid email or password."
-            )
-
         attrs["user"] = user
         return attrs
 
 
 class PasswordResetSerializer(serializers.Serializer):
+    """Validate password reset requests."""
+
     email = serializers.EmailField()
 
 
 class PasswordConfirmSerializer(serializers.Serializer):
-    new_password = serializers.CharField(write_only=True)
-    confirm_password = serializers.CharField(write_only=True)
+    """Validate new passwords during password reset."""
+
+    new_password = serializers.CharField(
+        write_only=True, trim_whitespace=False
+    )
+    confirm_password = serializers.CharField(
+        write_only=True, trim_whitespace=False
+    )
 
     def validate_new_password(self, value):
         validate_password(value)
