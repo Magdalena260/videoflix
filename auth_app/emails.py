@@ -17,11 +17,23 @@ def build_frontend_url(user, token, page):
     return f"{settings.FRONTEND_URL}/pages/auth/{page}?{params}"
 
 
+def build_logo_url(request):
+    return request.build_absolute_uri("/static/emails/Logo.svg")
+
+
+def build_plain_message(html_message, context):
+    plain_message = strip_tags(html_message)
+    plain_message = " ".join(plain_message.split())
+    link = context.get("activation_url") or context.get("reset_url")
+    return f"{plain_message}\n\n{link}"
+
+
 def send_html_email(subject, template, context, recipient):
     html_message = render_to_string(template, context)
+    plain_message = build_plain_message(html_message, context)
     send_mail(
         subject=subject,
-        message=strip_tags(html_message),
+        message=plain_message,
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[recipient],
         html_message=html_message,
@@ -34,7 +46,7 @@ def send_activation_email(user, request):
     context = {
         "username": user.username,
         "activation_url": build_frontend_url(user, token, "activate.html"),
-        "logo_url": request.build_absolute_uri("/static/emails/Logo.svg"),
+        "logo_url": build_logo_url(request),
     }
     send_html_email(
         "Confirm your email",
@@ -50,7 +62,7 @@ def send_password_reset_email(user, request):
         "reset_url": build_frontend_url(
             user, token, "confirm_password.html"
         ),
-        "logo_url": request.build_absolute_uri("/static/emails/Logo.svg"),
+        "logo_url": build_logo_url(request),
     }
     send_html_email(
         "Reset your Password",
