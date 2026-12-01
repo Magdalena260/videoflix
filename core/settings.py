@@ -225,14 +225,40 @@ STORAGES = {
 }
 
 
-# Email – local development
-MAILERS = {
-    "default": {
-        "BACKEND": (
-            "django.core.mail.backends.console.EmailBackend"
-        ),
-    },
-}
+# Email configuration
+USE_SMTP = os.getenv("USE_SMTP", "False").lower() == "true"
+
+if USE_SMTP:
+    MAILERS = {
+        "default": {
+            "BACKEND": (
+                "django.core.mail.backends.smtp.EmailBackend"
+            ),
+            "OPTIONS": {
+                "host": os.getenv("EMAIL_HOST", ""),
+                "port": int(os.getenv("EMAIL_PORT", "587")),
+                "username": os.getenv("EMAIL_HOST_USER", ""),
+                "password": os.getenv("EMAIL_HOST_PASSWORD", ""),
+                "use_tls": (
+                    os.getenv("EMAIL_USE_TLS", "True").lower()
+                    == "true"
+                ),
+                "use_ssl": (
+                    os.getenv("EMAIL_USE_SSL", "False").lower()
+                    == "true"
+                ),
+                "timeout": 30,
+            },
+        },
+    }
+else:
+    MAILERS = {
+        "default": {
+            "BACKEND": (
+                "django.core.mail.backends.console.EmailBackend"
+            ),
+        },
+    }
 
 DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL",
@@ -240,7 +266,6 @@ DEFAULT_FROM_EMAIL = os.getenv(
 )
 
 
-DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Frontend configuration
 FRONTEND_URL = os.getenv(
     "FRONTEND_URL",
@@ -250,3 +275,6 @@ FRONTEND_URL = os.getenv(
 
 # Password reset token lifetime: 24 hours
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
+
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
