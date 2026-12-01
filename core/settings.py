@@ -241,3 +241,12 @@ DEFAULT_FROM_EMAIL = os.getenv(
 
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+# Frontend configuration
+FRONTEND_URL = os.getenv(
+    "FRONTEND_URL",
+    "http://127.0.0.1:5500",
+).rstrip("/")
+
+
+# Password reset token lifetime: 24 hours
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
