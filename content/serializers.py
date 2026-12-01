@@ -4,6 +4,8 @@ from .models import Video
 
 
 class VideoSerializer(serializers.ModelSerializer):
+    """Serialize video metadata and thumbnail URLs."""
+
     thumbnail_url = serializers.ImageField(
         source="thumbnail",
         read_only=True,
