@@ -1,9 +1,5 @@
-
-from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.middleware.csrf import get_token
-from django.utils.encoding import force_str
-from django.utils.http import urlsafe_base64_decode
 
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -22,6 +18,16 @@ from .serializers import (
     RegistrationSerializer,
 )
 from .tokens import account_activation_token
+from .utils import (
+    activate_user,
+    blacklist_refresh_token,
+    build_login_data,
+    build_registration_data,
+    find_active_user,
+    get_user_from_uid,
+    rotate_refresh_token,
+    update_user_password,
+)
 
 
 class RegistrationView(generics.CreateAPIView):
@@ -31,42 +37,22 @@ class RegistrationView(generics.CreateAPIView):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
         user = serializer.save()
-        token = account_activation_token.make_token(user)
-
+        data = build_registration_data(user)
         send_activation_email(user, request)
-
-        return Response(
-            {
-                "user": {
-                    "id": user.id,
-                    "email": user.email,
-                },
-                "token": token,
-            },
-            status=status.HTTP_201_CREATED,
-        )
+        return Response(data, status=status.HTTP_201_CREATED)
 
 
 class ActivationView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, uidb64, token):
-        try:
-            user_id = force_str(urlsafe_base64_decode(uidb64))
-            user = get_user_model().objects.get(pk=user_id)
-        except (ValueError, TypeError, OverflowError):
+        user = get_user_from_uid(uidb64)
+        if user is None:
             return self.invalid_link()
-        except get_user_model().DoesNotExist:
-            return self.invalid_link()
-
         if not account_activation_token.check_token(user, token):
             return self.invalid_link()
-
-        user.is_active = True
-        user.save(update_fields=["is_active"])
-
+        activate_user(user)
         return Response(
             {"message": "Account successfully activated."},
             status=status.HTTP_200_OK,
@@ -85,25 +71,14 @@ class LoginView(APIView):
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
         user = serializer.validated_data["user"]
         refresh = RefreshToken.for_user(user)
-
         response = Response(
-            {
-                "detail": "Login successful",
-                "user": {
-                    "id": user.id,
-                    "username": user.username,
-                },
-            },
+            build_login_data(user),
             status=status.HTTP_200_OK,
         )
-
         return set_auth_cookies(
-            response,
-            str(refresh.access_token),
-            str(refresh),
+            response, str(refresh.access_token), str(refresh)
         )
 
 
@@ -112,10 +87,8 @@ class CSRFTokenView(APIView):
     authentication_classes = []
 
     def get(self, request):
-        csrf_token = get_token(request)
-
         return Response(
-            {"csrfToken": csrf_token},
+            {"csrfToken": get_token(request)},
             status=status.HTTP_200_OK,
         )
 
@@ -135,21 +108,20 @@ class LogoutView(APIView):
     authentication_classes = []
 
     def post(self, request):
-        refresh_token = request.COOKIES.get("refresh_token")
-
-        if not refresh_token:
-            return Response(
-                {"detail": "Refresh token missing."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
+        token = request.COOKIES.get("refresh_token")
+        if not token:
+            return self.missing_token()
         CookieJWTAuthentication().enforce_csrf(request)
+        blacklist_refresh_token(token)
+        return self.success_response()
 
-        try:
-            RefreshToken(refresh_token).blacklist()
-        except TokenError:
-            pass
+    def missing_token(self):
+        return Response(
+            {"detail": "Refresh token missing."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
+    def success_response(self):
         response = Response(
             {
                 "detail": (
@@ -159,7 +131,6 @@ class LogoutView(APIView):
             },
             status=status.HTTP_200_OK,
         )
-
         return delete_auth_cookies(response)
 
 
@@ -169,34 +140,17 @@ class TokenRefreshView(APIView):
 
     def post(self, request):
         token = request.COOKIES.get("refresh_token")
-
         if not token:
-            return Response(
-                {"detail": "Refresh token missing."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
+            return self.missing_token()
         CookieJWTAuthentication().enforce_csrf(request)
-
         try:
-            return self.refresh_tokens(token)
+            refresh = rotate_refresh_token(token)
+            return self.success_response(refresh)
         except (TokenError, KeyError, ValueError):
             return self.invalid_token()
 
-    def refresh_tokens(self, token):
-        old_refresh = RefreshToken(token)
-        user = get_user_model().objects.filter(
-            pk=old_refresh["user_id"],
-            is_active=True,
-        ).first()
-
-        if user is None:
-            return self.invalid_token()
-
-        old_refresh.blacklist()
-        new_refresh = RefreshToken.for_user(user)
-        access_token = str(new_refresh.access_token)
-
+    def success_response(self, refresh):
+        access_token = str(refresh.access_token)
         response = Response(
             {
                 "detail": "Token refreshed",
@@ -204,11 +158,14 @@ class TokenRefreshView(APIView):
             },
             status=status.HTTP_200_OK,
         )
-
         return set_auth_cookies(
-            response,
-            access_token,
-            str(new_refresh),
+            response, access_token, str(refresh)
+        )
+
+    def missing_token(self):
+        return Response(
+            {"detail": "Refresh token missing."},
+            status=status.HTTP_400_BAD_REQUEST,
         )
 
     def invalid_token(self):
@@ -225,17 +182,9 @@ class PasswordResetView(APIView):
     def post(self, request):
         serializer = PasswordResetSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
-        email = serializer.validated_data["email"]
-
-        user = get_user_model().objects.filter(
-            email__iexact=email,
-            is_active=True,
-        ).first()
-
+        user = find_active_user(serializer.validated_data["email"])
         if user:
             send_password_reset_email(user, request)
-
         return Response(
             {
                 "detail": "An email has been sent to reset your password."
@@ -249,32 +198,21 @@ class PasswordConfirmView(APIView):
     authentication_classes = []
 
     def post(self, request, uidb64, token):
-        try:
-            user_id = force_str(urlsafe_base64_decode(uidb64))
-            user = get_user_model().objects.get(
-                pk=user_id,
-                is_active=True,
-            )
-        except (ValueError, TypeError, OverflowError):
+        user = get_user_from_uid(uidb64)
+        if not user or not user.is_active:
             return self.invalid_link()
-        except get_user_model().DoesNotExist:
-            return self.invalid_link()
-
         if not default_token_generator.check_token(user, token):
             return self.invalid_link()
-
         serializer = PasswordConfirmSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
-        user.set_password(
-            serializer.validated_data["new_password"]
+        update_user_password(
+            user, serializer.validated_data["new_password"]
         )
-        user.save(update_fields=["password"])
+        return self.success_response()
 
+    def success_response(self):
         return Response(
-            {
-                "detail": "Your Password has been successfully reset."
-            },
+            {"detail": "Your Password has been successfully reset."},
             status=status.HTTP_200_OK,
         )
 
