@@ -1,65 +1,47 @@
-# Videoflix - Docker Setup
-
+Videoflix - Docker Setup
 This Docker setup is intended to simplify development and project assessment. The following instructions are an English translation of the Developer Akademie setup guide.
 
-Before using it, watch the introductory [videos](https://developer-akademie.teachable.com/courses/enrolled/1656501).
+Before using it, watch the introductory videos.
+Table of Contents
+- Requirements
+- Quickstart
+  - Project setup
+  - Configuring settings.py
+- Usage
+  - Environment variables
+  - Migrations in Docker
+  - requirements.txt
+- Troubleshooting
+- Videoflix – Backend Project
+Requirements
+- Docker with Docker Compose installed. See the installation guide. The project is fully containerized.
+- Git installed. See the installation guide. Git is required to download the project.
+Quickstart
+[!CAUTION]
+Follow the setup instructions carefully. Changing the basic configuration may prevent the project from starting.
 
-## Table of Contents
+You may change values or add variables in .env, but do not delete existing variables or rename them.
 
-- [Requirements](#requirements)
-- [Quickstart](#quickstart)
-  - [Project setup](#project-setup)
-  - [Configuring settings.py](#configuring-settingspy)
-- [Usage](#usage)
-  - [Environment variables](#environment-variables)
-  - [Migrations in Docker](#migrations-in-docker)
-  - [requirements.txt](#requirementstxt)
-- [Troubleshooting](#troubleshooting)
-- [Videoflix – Backend Project](#videoflix--backend-project)
+Preserve the required configuration in settings.py.
 
-## Requirements
+Do not modify backend.Dockerfile, docker-compose.yml or backend.entrypoint.sh.
 
-- **Docker** with **Docker Compose** installed. See the [installation guide](https://docs.docker.com/compose/install/). The project is fully containerized.
-- **Git** installed. See the [installation guide](https://git-scm.com/downloads/). Git is required to download the project.
-
-## Quickstart
-
-> [!CAUTION]
-> Follow the setup instructions carefully. Changing the basic configuration may prevent the project from starting.
->
-> You may change values or add variables in `.env`, but do not delete existing variables or rename them.
->
-> Preserve the required configuration in `settings.py`.
->
-> Do not modify `backend.Dockerfile`, `docker-compose.yml` or `backend.entrypoint.sh`.
->
-> Additional packages and settings may be added as required. Keep `requirements.txt` up to date.
+Additional packages and settings may be added as required. Keep requirements.txt up to date.
 
 Create the environment file from the provided template using Git Bash (new installations only):
-
-```bash
 cp .env.template .env
-```
+[!IMPORTANT]
+Replace placeholder values with appropriate values for your environment. Do not overwrite an existing .env.
 
-> [!IMPORTANT]
-> Replace placeholder values with appropriate values for your environment. Do not overwrite an existing `.env`.
-
-### Project setup
-
+Project setup
 The original setup instructions for creating the project are:
-
 - Create and activate a virtual environment.
 - Install Django, Django REST Framework, django-rq, django-redis, gunicorn, psycopg2-binary, python-dotenv and whitenoise.
-- Update `requirements.txt`.
-- Create the Django project in the current directory with the project name `core`.
-
+- Update requirements.txt.
+- Create the Django project in the current directory with the project name core.
 These initial development steps have already been completed in this repository.
-
-### Configuring settings.py
-
+Configuring settings.py
 The following configuration examples are from the original setup guide. They are illustrative excerpts, not a replacement for the existing project settings. Ellipses indicate omitted settings that must be retained.
-
-```python
 # settings.py
 
 from pathlib import Path
@@ -151,108 +133,68 @@ STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 ...
 
-```
-
 Build and start the project:
-
-```bash
 docker compose up --build
-```
+Alternatively, use docker-compose up --build with the legacy Compose command. Open the backend at http://localhost:8000.
+Usage
+Environment variables
+All required environment variables are stored in .env.
+[!IMPORTANT]
+Do not rename existing environment variables, as this may prevent project assessment. Change their values where appropriate.
 
-Alternatively, use `docker-compose up --build` with the legacy Compose command. Open the backend at `http://localhost:8000`.
+The entrypoint creates a superuser if one does not already exist, using DJANGO_SUPERUSER_USERNAME, DJANGO_SUPERUSER_PASSWORD and DJANGO_SUPERUSER_EMAIL.
+Name	Type	Description	Example or default	Mandatory in original guide
+DJANGO_SUPERUSER_USERNAME	str	Admin username	admin	
+DJANGO_SUPERUSER_PASSWORD	str	Admin password; choose a secure value	adminpassword (example only)	
+DJANGO_SUPERUSER_EMAIL	str	Admin email address	admin@example.com	
+SECRET_KEY	str	Long, random, confidential Django signing key	Set locally	x
+DEBUG	bool	Debug mode; disable in production	True	
+ALLOWED_HOSTS	list[str]	Allowed hostnames	localhost	
+CSRF_TRUSTED_ORIGINS	list[str]	Trusted CSRF origins	http://localhost:4200	
+DB_NAME	str	PostgreSQL database name	your_database_name	x
+DB_USER	str	PostgreSQL username	your_database_user	x
+DB_PASSWORD	str	PostgreSQL password	your_database_password	x
+DB_HOST	str	Database hostname	db	
+DB_PORT	int	Database port	5432	
+REDIS_LOCATION	str	Redis cache location	redis://redis:6379/1	
+REDIS_HOST	str	Redis hostname	redis	
+REDIS_PORT	int	Redis port	6379	
+REDIS_DB	int	Redis database index	0	
+EMAIL_HOST	str	SMTP server address	smtp.example.com	x
+EMAIL_PORT	int	SMTP server port	587	
+EMAIL_USE_TLS	bool	Enable TLS for email	True	
+EMAIL_USE_SSL	bool	Enable SSL for email	False	
+EMAIL_HOST_USER	str	SMTP account username	your_email_user	x
+EMAIL_HOST_PASSWORD	str	SMTP account password	your_email_password	x
+DEFAULT_FROM_EMAIL	str	Sender email address	SMTP account address	
 
-## Usage
-
-### Environment variables
-
-All required environment variables are stored in `.env`.
-
-> [!IMPORTANT]
-> Do not rename existing environment variables, as this may prevent project assessment. Change their values where appropriate.
-
-The entrypoint creates a superuser if one does not already exist, using `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD` and `DJANGO_SUPERUSER_EMAIL`.
-
-| Name | Type | Description | Example or default | Mandatory in original guide |
-| --- | --- | --- | --- | --- |
-| `DJANGO_SUPERUSER_USERNAME` | str | Admin username | `admin` | |
-| `DJANGO_SUPERUSER_PASSWORD` | str | Admin password; choose a secure value | `adminpassword` (example only) | |
-| `DJANGO_SUPERUSER_EMAIL` | str | Admin email address | `admin@example.com` | |
-| `SECRET_KEY` | str | Long, random, confidential Django signing key | Set locally | x |
-| `DEBUG` | bool | Debug mode; disable in production | `True` | |
-| `ALLOWED_HOSTS` | list[str] | Allowed hostnames | `localhost` | |
-| `CSRF_TRUSTED_ORIGINS` | list[str] | Trusted CSRF origins | `http://localhost:4200` | |
-| `DB_NAME` | str | PostgreSQL database name | `your_database_name` | x |
-| `DB_USER` | str | PostgreSQL username | `your_database_user` | x |
-| `DB_PASSWORD` | str | PostgreSQL password | `your_database_password` | x |
-| `DB_HOST` | str | Database hostname | `db` | |
-| `DB_PORT` | int | Database port | `5432` | |
-| `REDIS_LOCATION` | str | Redis cache location | `redis://redis:6379/1` | |
-| `REDIS_HOST` | str | Redis hostname | `redis` | |
-| `REDIS_PORT` | int | Redis port | `6379` | |
-| `REDIS_DB` | int | Redis database index | `0` | |
-| `EMAIL_HOST` | str | SMTP server address | `smtp.example.com` | x |
-| `EMAIL_PORT` | int | SMTP server port | `587` | |
-| `EMAIL_USE_TLS` | bool | Enable TLS for email | `True` | |
-| `EMAIL_USE_SSL` | bool | Enable SSL for email | `False` | |
-| `EMAIL_HOST_USER` | str | SMTP account username | `your_email_user` | x |
-| `EMAIL_HOST_PASSWORD` | str | SMTP account password | `your_email_password` | x |
-| `DEFAULT_FROM_EMAIL` | str | Sender email address | SMTP account address | |
 
 SMTP credentials are required for external email delivery, not for the local console email backend. See the project-specific email configuration below.
-
-### Migrations in Docker
-
+Migrations in Docker
 Database changes can be applied in two ways:
-
-1. Rebuild the containers (not recommended solely for migrations): stop the foreground Compose process with Ctrl+C and run `docker compose up --build` again.
+1. Rebuild the containers (not recommended solely for migrations): stop the foreground Compose process with Ctrl+C and run docker compose up --build again.
 2. Prefer running migrations directly inside the web container:
-
-```bash
 docker compose exec web python manage.py makemigrations
 docker compose exec web python manage.py migrate
-```
-
-### requirements.txt
-
+requirements.txt
 Application dependencies are listed in [requirements.txt](./requirements.txt). Rebuild the application to update dependencies inside Docker.
 
 To list top-level installed packages without their dependencies, run:
-
-```bash
 pip list --not-required
-```
-
-## Troubleshooting
-
-### Docker cannot retrieve the PostgreSQL image
-
-If Docker reports an error connecting to the Docker Desktop Linux engine when retrieving `postgres:latest`, ensure Docker Desktop is running.
-
-### Entrypoint file not found
-
-If the container reports `exec ./backend.entrypoint.sh: no such file or directory` and exits with code 255, ensure `backend.entrypoint.sh` uses LF line endings. Do not change the supplied script logic.
-
-### Database migration fails during container startup
-
+Troubleshooting
+Docker cannot retrieve the PostgreSQL image
+If Docker reports an error connecting to the Docker Desktop Linux engine when retrieving postgres:latest, ensure Docker Desktop is running.
+Entrypoint file not found
+If the container reports exec ./backend.entrypoint.sh: no such file or directory and exits with code 255, ensure backend.entrypoint.sh uses LF line endings. Do not change the supplied script logic.
+Database migration fails during container startup
 The original setup guide suggests running migrations in a temporary container using the actual backend image name. Its example commands are:
-
-```bash
 docker run --rm web python manage.py makemigrations
 docker run --rm web python manage.py migrate
-```
-
 These examples require the correct image name and database connectivity. For this Compose project, prefer the migration commands above when the web service is running. If the service cannot start, inspect its logs before attempting recovery.
-
----
-
-# Videoflix – Backend Project
-
-## Project Overview
-
+Videoflix – Backend Project
+Project Overview
 Videoflix is a video streaming backend developed as part of the Fullstack Developer training at Developer Akademie.
-
-## Features
-
+Features
 - User registration and email activation
 - JWT authentication with HTTP-only cookies
 - Login, logout and token refresh
@@ -266,104 +208,70 @@ Videoflix is a video streaming backend developed as part of the Fullstack Develo
 - Redis cache configuration
 - Background processing using Django RQ
 - Docker-based development environment
-
-## Technologies
-
+Technologies
 Python, Django, Django REST Framework, Simple JWT, PostgreSQL, Redis, Django RQ, FFmpeg, Docker and WhiteNoise.
-
-## Running the Backend
-
-Copy the provided environment template to `.env` and configure the values for your local environment. Keep all existing environment variable names. Use a unique secret key and never commit real credentials.
-
-```bash
+Running the Backend
+Copy the provided environment template to .env and configure the values for your local environment. Keep all existing environment variable names. Use a unique secret key and never commit real credentials.
 cp .env.template .env
 docker compose up -d --build
-```
-
-On Windows PowerShell, use `Copy-Item .env.template .env` instead of `cp` if preferred. Only create `.env` from the template when setting up a new environment; do not overwrite an existing configuration.
-
-- Backend: `http://127.0.0.1:8000`
-- Django Admin: `http://127.0.0.1:8000/admin/`
-- Provided frontend (separate project, Live Server): `http://127.0.0.1:5500`
-
+On Windows PowerShell, use Copy-Item .env.template .env instead of cp if preferred. Only create .env from the template when setting up a new environment; do not overwrite an existing configuration.
+- Backend: http://127.0.0.1:8000
+- Django Admin: http://127.0.0.1:8000/admin/
+- Provided frontend (separate project, Live Server): http://127.0.0.1:5500
 Use the same hostname for the frontend and backend during local development. Upload a video and a thumbnail through Django Admin to create video content. The RQ worker schedules FFmpeg conversion for the three supported resolutions. Wait until conversion is complete before starting playback.
+API Endpoints
+Method	Endpoint	Description
+POST	/api/register/	Register user
+GET	/api/activate/{uid}/{token}/	Activate account
+POST	/api/login/	Login
+POST	/api/logout/	Logout
+POST	/api/token/refresh/	Refresh access token
+GET	/api/csrf/	Retrieve CSRF token
+GET	/api/me/	Retrieve current user
+POST	/api/password_reset/	Request password reset
+POST	/api/password_confirm/{uid}/{token}/	Reset password
+GET	/api/video/	Retrieve video list
+GET	/api/video/{id}/{resolution}/index.m3u8	HLS manifest
+GET	/api/video/{id}/{resolution}/{segment}/	Video segment
 
-## API Endpoints
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| POST | `/api/register/` | Register user |
-| GET | `/api/activate/{uid}/{token}/` | Activate account |
-| POST | `/api/login/` | Login |
-| POST | `/api/logout/` | Logout |
-| POST | `/api/token/refresh/` | Refresh access token |
-| GET | `/api/csrf/` | Retrieve CSRF token |
-| GET | `/api/me/` | Retrieve current user |
-| POST | `/api/password_reset/` | Request password reset |
-| POST | `/api/password_confirm/{uid}/{token}/` | Reset password |
-| GET | `/api/video/` | Retrieve video list |
-| GET | `/api/video/{id}/{resolution}/index.m3u8` | HLS manifest |
-| GET | `/api/video/{id}/{resolution}/{segment}/` | Video segment |
+Supported resolutions: 480p, 720p, 1080p.
 
-Supported resolutions: `480p`, `720p`, `1080p`.
-
-Video endpoints require authentication. Cookie-authenticated unsafe requests that enforce CSRF protection require a valid CSRF token. Retrieve the token using `/api/csrf/` and send it in the `X-CSRFToken` header with the corresponding cookies when required.
-
-## Email Configuration
-
+Video endpoints require authentication. Cookie-authenticated unsafe requests that enforce CSRF protection require a valid CSRF token. Retrieve the token using /api/csrf/ and send it in the X-CSRFToken header with the corresponding cookies when required.
+Email Configuration
 Local development defaults to Django's console email backend. Activation and password reset messages are generated in HTML and plain-text formats. Their links can be retrieved using:
-
-```bash
 docker compose logs --tail=150 web
-```
-
 Additional environment variables:
+Variable	Local default	Description
+USE_SMTP	False	Switch between console and SMTP email backends
+FRONTEND_URL	http://127.0.0.1:5500	Base URL for activation and password reset links
 
-| Variable | Local default | Description |
-| --- | --- | --- |
-| `USE_SMTP` | `False` | Switch between console and SMTP email backends |
-| `FRONTEND_URL` | `http://127.0.0.1:5500` | Base URL for activation and password reset links |
 
-To enable SMTP delivery, configure valid SMTP credentials using the existing email environment variables, set `DEFAULT_FROM_EMAIL` to an appropriate sender address and set `USE_SMTP=True`. Recreate the web container to apply environment changes.
-
-```bash
+To enable SMTP delivery, configure valid SMTP credentials using the existing email environment variables, set DEFAULT_FROM_EMAIL to an appropriate sender address and set USE_SMTP=True. Recreate the web container to apply environment changes.
 docker compose up -d --force-recreate web
-```
-
 External SMTP delivery has not yet been verified. Local email generation, activation and password reset have been tested. Local URLs and SVG images may not be accessible or displayed in external email clients.
-
-## Automated Tests
-
-```bash
+Automated Tests
 docker compose exec web python manage.py test auth_app content
-```
-
-Latest recorded development test results before the final configuration changes:
-
+Latest recorded development test results:
 - 22 authentication tests passed
-- 8 video API tests passed
-- 30 tests passed in total
+- 16 video API and conversion tests passed
+- 38 tests passed in total
+- 97.42% statement coverage across auth_app and content (excluding tests and migrations)
+- 100% statement coverage for the content application
+- No Flake8 violations
+The tests use a separate test database. Email tests use an in-memory email backend and video API tests use temporary media storage. The test pass rate is not a code coverage measurement. FFmpeg execution and RQ queue interactions are mocked in the automated conversion tests; these tests do not establish actual video encoding or external SMTP delivery.
 
-The tests use a separate test database. Email tests use an in-memory email backend and video API tests use temporary media storage. The test pass rate is not a code coverage measurement.
-
-## Code Quality
-
+To reproduce the coverage report (with coverage installed in the container):
+docker compose exec web coverage run --source=auth_app,content manage.py test auth_app content
+docker compose exec web coverage report -m --omit="*/tests.py,*/migrations/*" --precision=2
+Code Quality
 Flake8 can be installed locally as a development tool:
-
-```bash
 pip install flake8
 flake8 auth_app content core --exclude=migrations,__pycache__ --max-line-length=79
-```
-
 The latest recorded Flake8 check reported no violations.
 
 Additional checks:
-
-```bash
 docker compose exec web python manage.py check
 docker compose exec web python manage.py makemigrations --check --dry-run
-```
-
-## Security and Local Development
-
-Keep `.env` out of version control. The supplied example values are intended for local development only. Replace default passwords, configure secure email credentials and disable debug mode before any public deployment. The provided frontend is maintained separately from this backend repository.
+Security and Local Development
+Keep .env out of version control. The supplied example values are intended for local development only. Replace default passwords, configure secure email credentials and disable debug mode before any public deployment. The provided frontend is maintained separately from this backend repository.
