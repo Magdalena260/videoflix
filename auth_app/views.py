@@ -1,3 +1,4 @@
+
 from django.contrib.auth.tokens import default_token_generator
 from django.middleware.csrf import get_token
 
@@ -33,6 +34,7 @@ from .utils import (
 class RegistrationView(generics.CreateAPIView):
     serializer_class = RegistrationSerializer
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -45,6 +47,7 @@ class RegistrationView(generics.CreateAPIView):
 
 class ActivationView(APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, uidb64, token):
         user = get_user_from_uid(uidb64)
@@ -67,6 +70,7 @@ class ActivationView(APIView):
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
